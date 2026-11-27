@@ -4,11 +4,15 @@ const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 
 let idEmEdicao = null;
 
-function hoje() {
-  const data = new Date();
+// Converte um Date para o texto AAAA-MM-DD (formato usado no banco)
+function paraIso(data) {
   const mes = String(data.getMonth() + 1).padStart(2, '0');
   const dia = String(data.getDate()).padStart(2, '0');
   return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
+function hoje() {
+  return paraIso(new Date());
 }
 
 function obterUsuarioLogado() {
@@ -53,11 +57,135 @@ async function lerRespostaJson(resposta) {
   return JSON.parse(texto);
 }
 
+// Cria um elemento HTML já com classe e texto (textContent evita XSS)
+function criarElemento(tag, classe, texto) {
+  const elemento = document.createElement(tag);
+  if (classe) elemento.className = classe;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+
+// Garante que só 'receita' ou 'despesa' viram classe CSS
+function classeDoTipo(tipo) {
+  return tipo === 'receita' ? 'receita' : 'despesa';
+}
+
+function nomeDoTipo(tipo) {
+  return tipo === 'receita' ? 'Receita' : 'Despesa';
+}
+
+// Ex.: "+ R$ 1.000,00" para receita e "− R$ 200,00" para despesa
+function valorComSinal(transacao) {
+  const sinal = transacao.tipo === 'receita' ? '+ ' : '− ';
+  return sinal + moeda.format(transacao.valor);
+}
+
+// Ex.: "João Pedro Silva" -> "JS"
+function obterIniciais(nome) {
+  const partes = nome.trim().split(/\s+/);
+  const primeira = partes[0] ? partes[0][0] : '';
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
+  return (primeira + ultima).toUpperCase();
+}
+
+// ---------- Filtro por período (dashboard e transações) ----------
+// O usuário escolhe as datas "De" e "Até". Campo vazio = sem limite
+// (os dois vazios mostram todas as transações).
+
+let periodoAtual = { inicio: '', fim: '' };
+
+function descreverPeriodo(periodo) {
+  if (periodo.inicio && periodo.fim) {
+    return `Mostrando de ${formatarData(periodo.inicio)} a ${formatarData(periodo.fim)}`;
+  }
+  if (periodo.inicio) return `Mostrando a partir de ${formatarData(periodo.inicio)}`;
+  if (periodo.fim) return `Mostrando até ${formatarData(periodo.fim)}`;
+  return 'Mostrando todas as transações';
+}
+
+// Parte da URL da API com as datas escolhidas
+function parametrosDoPeriodo() {
+  let texto = '';
+  if (periodoAtual.inicio) texto += `&dataInicio=${periodoAtual.inicio}`;
+  if (periodoAtual.fim) texto += `&dataFim=${periodoAtual.fim}`;
+  return texto;
+}
+
+function validarPeriodo(campoInicio, campoFim) {
+  // badInput: data digitada pela metade ou inexistente
+  if (campoInicio.validity.badInput || campoFim.validity.badInput) {
+    return 'Informe datas válidas.';
+  }
+  if (campoInicio.value && campoFim.value && campoInicio.value > campoFim.value) {
+    return 'A data inicial não pode ser depois da data final.';
+  }
+  return '';
+}
+
+// Liga a barra de período (botões Filtrar e Limpar) e lembra as datas
+// neste navegador. aoMudar() recarrega os dados da página.
+function prepararFiltroPeriodo(chave, aoMudar) {
+  const formulario = document.getElementById('filtro-periodo');
+  if (!formulario) return;
+
+  const campoInicio = document.getElementById('periodo-inicio');
+  const campoFim = document.getElementById('periodo-fim');
+  const botaoLimpar = document.getElementById('periodo-limpar');
+  const descricao = document.getElementById('periodo-descricao');
+  const aviso = document.getElementById('mensagem-periodo');
+
+  campoInicio.max = hoje();
+  campoFim.max = hoje();
+
+  function mostrar(periodo) {
+    periodoAtual = periodo;
+    campoInicio.value = periodo.inicio;
+    campoFim.value = periodo.fim;
+    descricao.textContent = descreverPeriodo(periodo);
+    aviso.textContent = '';
+    botaoLimpar.hidden = !periodo.inicio && !periodo.fim;
+  }
+
+  function aplicar(periodo) {
+    mostrar(periodo);
+    try {
+      localStorage.setItem(chave, JSON.stringify(periodo));
+    } catch (erro) { /* sem localStorage: só não lembra a escolha */ }
+    aoMudar();
+  }
+
+  formulario.addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    const erro = validarPeriodo(campoInicio, campoFim);
+    if (erro) {
+      aviso.textContent = erro;
+      return;
+    }
+    aplicar({ inicio: campoInicio.value, fim: campoFim.value });
+  });
+
+  botaoLimpar.addEventListener('click', function () {
+    aplicar({ inicio: '', fim: '' });
+  });
+
+  // Estado inicial: as últimas datas salvas (ou nenhuma = tudo)
+  let inicial = { inicio: '', fim: '' };
+  try {
+    const salvo = JSON.parse(localStorage.getItem(chave));
+    const dataOuVazio = function (valor) { return valor === '' || /^\d{4}-\d{2}-\d{2}$/.test(valor); };
+    if (salvo && dataOuVazio(salvo.inicio) && dataOuVazio(salvo.fim) &&
+        !(salvo.inicio && salvo.fim && salvo.inicio > salvo.fim)) {
+      inicial = { inicio: salvo.inicio, fim: salvo.fim };
+    }
+  } catch (erro) { /* começa sem filtro */ }
+  mostrar(inicial);
+}
+
 async function atualizarDashboard() {
   const usuario = obterUsuarioLogado();
   if (!usuario) return;
 
-  const resposta = await fetch(`${API_BASE}/api/transacoes?usuarioId=${usuario.id}`);
+  const resposta = await fetch(`${API_BASE}/api/transacoes?usuarioId=${usuario.id}${parametrosDoPeriodo()}`);
   const dados = await lerRespostaJson(resposta);
   if (!resposta.ok) {
     throw new Error(dados.error || 'Erro ao buscar transações.');
@@ -70,25 +198,44 @@ async function atualizarDashboard() {
     else despesas += transacao.valor;
   });
 
-  document.getElementById('saldo').textContent = moeda.format(receitas - despesas);
+  const saldo = receitas - despesas;
+  const campoSaldo = document.getElementById('saldo');
+  campoSaldo.textContent = moeda.format(saldo);
+  campoSaldo.classList.toggle('negativo', saldo < 0);
   document.getElementById('receitas').textContent = moeda.format(receitas);
   document.getElementById('despesas').textContent = moeda.format(despesas);
+
+  // Gráficos (js/graficos.js), carregado só no dashboard
+  if (typeof iniciarGraficos === 'function') {
+    iniciarGraficos(dados, periodoAtual);
+  }
 
   const lista = document.getElementById('ultimas-transacoes');
   lista.replaceChildren();
   const ultimas = dados.slice(0, 5);
 
   if (ultimas.length === 0) {
-    const item = document.createElement('li');
-    item.textContent = 'Nenhuma transação cadastrada.';
-    lista.appendChild(item);
+    lista.appendChild(criarElemento('li', 'lista-vazia', 'Nenhuma transação neste período.'));
     return;
   }
 
+  // Cada item: ícone (seta) | descrição + categoria e data | valor colorido
   ultimas.forEach(function (transacao) {
-    const item = document.createElement('li');
-    const tipoTexto = transacao.tipo === 'receita' ? 'Receita' : 'Despesa';
-    item.textContent = `${formatarData(transacao.data)} - ${transacao.descricao} - ${tipoTexto} - ${moeda.format(transacao.valor)}`;
+    const tipo = classeDoTipo(transacao.tipo);
+    const item = criarElemento('li', 'transacao-item');
+
+    const icone = criarElemento('span', `transacao-icone ${tipo}`);
+    icone.setAttribute('aria-hidden', 'true');
+
+    const info = criarElemento('div', 'transacao-info');
+    info.append(
+      criarElemento('span', 'transacao-descricao', transacao.descricao),
+      criarElemento('span', 'transacao-meta', `${transacao.categoria} · ${formatarData(transacao.data)}`)
+    );
+
+    const valor = criarElemento('span', `transacao-valor valor-${tipo}`, valorComSinal(transacao));
+
+    item.append(icone, info, valor);
     lista.appendChild(item);
   });
 }
@@ -104,6 +251,8 @@ function iniciarEdicao(transacao) {
   document.getElementById('btn-salvar').textContent = 'Salvar alterações';
   document.getElementById('btn-cancelar-edicao').hidden = false;
   mensagem('');
+  // Leva o foco (e a rolagem) até o formulário, útil no celular
+  document.getElementById('descricao').focus();
 }
 
 function cancelarEdicao() {
@@ -123,7 +272,7 @@ async function atualizarTabela() {
   if (!usuario) return;
 
   const filtro = document.getElementById('filtro-tipo').value;
-  const url = `${API_BASE}/api/transacoes?usuarioId=${usuario.id}&tipo=${encodeURIComponent(filtro)}`;
+  const url = `${API_BASE}/api/transacoes?usuarioId=${usuario.id}&tipo=${encodeURIComponent(filtro)}${parametrosDoPeriodo()}`;
   const resposta = await fetch(url);
   const transacoes = await lerRespostaJson(resposta);
 
@@ -135,38 +284,36 @@ async function atualizarTabela() {
   tabela.replaceChildren();
 
   if (transacoes.length === 0) {
-    const linha = document.createElement('tr');
-    const coluna = document.createElement('td');
+    const linha = criarElemento('tr', 'linha-vazia');
+    const coluna = criarElemento('td', '', 'Nenhuma transação encontrada neste período.');
     coluna.colSpan = 6;
-    coluna.textContent = 'Nenhuma transação encontrada.';
     linha.appendChild(coluna);
     tabela.appendChild(linha);
     return;
   }
 
   transacoes.forEach(function (transacao) {
+    const tipo = classeDoTipo(transacao.tipo);
     const linha = document.createElement('tr');
-    const valores = [
-      transacao.descricao,
-      moeda.format(transacao.valor),
-      formatarData(transacao.data),
-      transacao.tipo === 'receita' ? 'Receita' : 'Despesa',
-      transacao.categoria
-    ];
 
-    valores.forEach(function (valor) {
-      const coluna = document.createElement('td');
-      coluna.textContent = valor;
-      linha.appendChild(coluna);
-    });
+    // Colunas: Descrição | Categoria | Data | Tipo | Valor | Ações
+    const colunaTipo = criarElemento('td', 'col-tipo');
+    colunaTipo.appendChild(criarElemento('span', `etiqueta ${tipo}`, nomeDoTipo(tipo)));
 
-    const acoes = document.createElement('td');
-    const grupoAcoes = document.createElement('div');
-    grupoAcoes.className = 'acoes-tabela';
+    linha.append(
+      criarElemento('td', 'col-descricao', transacao.descricao),
+      criarElemento('td', 'col-categoria', transacao.categoria),
+      criarElemento('td', 'col-data', formatarData(transacao.data)),
+      colunaTipo,
+      criarElemento('td', `col-valor valor-${tipo}`, valorComSinal(transacao))
+    );
+
+    const acoes = criarElemento('td', 'col-acoes');
+    const grupoAcoes = criarElemento('div', 'acoes-tabela');
 
     const botaoEditar = document.createElement('button');
     botaoEditar.type = 'button';
-    botaoEditar.className = 'editar';
+    botaoEditar.className = 'botao-acao editar';
     botaoEditar.textContent = 'Editar';
     botaoEditar.setAttribute('aria-label', `Editar ${transacao.descricao}`);
     botaoEditar.addEventListener('click', function () {
@@ -175,7 +322,7 @@ async function atualizarTabela() {
 
     const botaoExcluir = document.createElement('button');
     botaoExcluir.type = 'button';
-    botaoExcluir.className = 'excluir';
+    botaoExcluir.className = 'botao-acao excluir';
     botaoExcluir.textContent = 'Excluir';
     botaoExcluir.setAttribute('aria-label', `Excluir ${transacao.descricao}`);
     botaoExcluir.addEventListener('click', async function () {
@@ -226,8 +373,20 @@ const textoUsuario = document.getElementById('usuario-logado');
 if (btnSair) {
   btnSair.addEventListener('click', sair);
 }
-if (textoUsuario && usuarioAtual) {
-  textoUsuario.textContent = `Usuário conectado: ${usuarioAtual.nome} (${usuarioAtual.email})`;
+// Menu lateral: nome, e-mail e iniciais do usuário; saudação no dashboard
+if (usuarioAtual) {
+  if (textoUsuario) {
+    textoUsuario.replaceChildren(
+      criarElemento('strong', '', usuarioAtual.nome),
+      criarElemento('span', '', usuarioAtual.email)
+    );
+  }
+
+  const avatar = document.getElementById('usuario-iniciais');
+  if (avatar) avatar.textContent = obterIniciais(usuarioAtual.nome);
+
+  const saudacao = document.getElementById('saudacao-nome');
+  if (saudacao) saudacao.textContent = usuarioAtual.nome.trim().split(/\s+/)[0];
 }
 
 // Login
@@ -309,11 +468,14 @@ if (formTransacao) {
     campoData.max = hoje();
     campoData.value = hoje();
 
-    document.getElementById('filtro-tipo').addEventListener('change', function () {
+    const filtrarTabela = function () {
       atualizarTabela().catch(function () {
         mensagem('Não foi possível filtrar as transações.');
       });
-    });
+    };
+
+    document.getElementById('filtro-tipo').addEventListener('change', filtrarTabela);
+    prepararFiltroPeriodo('controleFinanceiro.periodo.transacoes', filtrarTabela);
 
     document.getElementById('btn-cancelar-edicao').addEventListener('click', function () {
       cancelarEdicao();
@@ -381,9 +543,18 @@ if (document.getElementById('saldo')) {
   if (!usuarioAtual) {
     location.href = 'index.html';
   } else {
-    atualizarDashboard().catch(function () {
-      document.getElementById('ultimas-transacoes').textContent =
-        'Não foi possível carregar as transações do servidor.';
-    });
+    const carregarDashboard = function () {
+      atualizarDashboard().catch(function () {
+        document.getElementById('ultimas-transacoes').replaceChildren(
+          criarElemento('li', 'lista-vazia', 'Não foi possível carregar as transações do servidor.')
+        );
+        document.querySelectorAll('.grafico-area').forEach(function (area) {
+          area.replaceChildren(criarElemento('p', 'grafico-vazio', 'Não foi possível carregar o gráfico.'));
+        });
+      });
+    };
+
+    prepararFiltroPeriodo('controleFinanceiro.periodo.dashboard', carregarDashboard);
+    carregarDashboard();
   }
 }

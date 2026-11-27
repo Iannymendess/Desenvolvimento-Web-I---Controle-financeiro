@@ -5,33 +5,173 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard - Controle Financeiro</title>
   <link rel="stylesheet" href="css/estilo.css">
+  <script src="js/graficos.js" defer></script>
   <script src="js/script.js" defer></script>
 </head>
-<body>
-  <header>
-    <h1>Controle Financeiro</h1>
-    <nav aria-label="Menu principal">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="transacoes.html">Transações</a>
-      <button type="button" id="btn-sair" class="sair">Sair</button>
-    </nav>
-  </header>
-  <main>
-    <section aria-labelledby="titulo">
-      <h2 id="titulo">Dashboard</h2>
-      <p id="usuario-logado" class="observacao"></p>
-      <div class="cartoes">
-        <article class="cartao"><h3>Saldo atual</h3><p id="saldo">R$ 0,00</p></article>
-        <article class="cartao"><h3>Total de receitas</h3><p id="receitas">R$ 0,00</p></article>
-        <article class="cartao"><h3>Total de despesas</h3><p id="despesas">R$ 0,00</p></article>
+<body class="pagina-sistema">
+  <!-- Menu lateral (no celular vira uma barra no topo) -->
+  <header class="sistema-menu">
+    <div class="menu-marca">
+      <span class="marca-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M3 17l6-6 4 4 8-8"></path>
+          <path d="M14 7h7v7"></path>
+        </svg>
+      </span>
+      <div>
+        <p class="menu-sobretitulo">Sistema de Gestão</p>
+        <h1>Controle Financeiro</h1>
       </div>
+    </div>
+
+    <nav class="menu-links" aria-label="Menu principal">
+      <a href="dashboard.html" aria-current="page">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+          <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+          <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+        </svg>
+        Dashboard
+      </a>
+      <a href="transacoes.html">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 20V4"></path>
+          <path d="M3 8l4-4 4 4"></path>
+          <path d="M17 4v16"></path>
+          <path d="M21 16l-4 4-4-4"></path>
+        </svg>
+        Transações
+      </a>
+    </nav>
+
+    <div class="menu-usuario">
+      <span class="usuario-avatar" id="usuario-iniciais" aria-hidden="true"></span>
+      <p class="usuario-dados" id="usuario-logado"></p>
+      <button type="button" id="btn-sair" class="botao-sair">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="conteudo-topo">
+      <div>
+        <p class="conteudo-sobretitulo">Dashboard</p>
+        <h2 id="titulo">Olá, <span id="saudacao-nome">bem-vindo</span>!</h2>
+        <p class="conteudo-subtitulo">Acompanhe o resumo das suas finanças.</p>
+      </div>
+      <a href="transacoes.html#nova-transacao" class="botao-primario">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+        Nova transação
+      </a>
+    </div>
+
+    <!-- Filtro por período: vale para os cartões, os gráficos e a lista -->
+    <form class="filtro-periodo" id="filtro-periodo" aria-label="Filtro por período" novalidate>
+      <div class="campo-filtro">
+        <label for="periodo-inicio">De</label>
+        <input type="date" id="periodo-inicio" name="periodo-inicio">
+      </div>
+      <div class="campo-filtro">
+        <label for="periodo-fim">Até</label>
+        <input type="date" id="periodo-fim" name="periodo-fim">
+      </div>
+      <div class="acoes-filtro">
+        <button type="submit" class="botao-primario">Filtrar</button>
+        <button type="button" id="periodo-limpar" class="botao-secundario" hidden>Limpar</button>
+      </div>
+      <p class="periodo-descricao" id="periodo-descricao" aria-live="polite"></p>
+      <p class="mensagem" id="mensagem-periodo" role="alert"></p>
+    </form>
+
+    <!-- Cartões de resumo -->
+    <section class="cartoes" aria-label="Resumo financeiro do período">
+      <article class="cartao cartao-saldo">
+        <div class="cartao-cabecalho">
+          <span class="cartao-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <rect x="3" y="6" width="18" height="14" rx="2"></rect>
+              <path d="M3 10h18"></path>
+              <path d="M16 15h2"></path>
+            </svg>
+          </span>
+          <h3>Saldo do período</h3>
+        </div>
+        <p class="cartao-valor" id="saldo">R$ 0,00</p>
+      </article>
+
+      <article class="cartao cartao-receita">
+        <div class="cartao-cabecalho">
+          <span class="cartao-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <path d="M12 19V5"></path>
+              <path d="M5 12l7-7 7 7"></path>
+            </svg>
+          </span>
+          <h3>Total de receitas</h3>
+        </div>
+        <p class="cartao-valor" id="receitas">R$ 0,00</p>
+      </article>
+
+      <article class="cartao cartao-despesa">
+        <div class="cartao-cabecalho">
+          <span class="cartao-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <path d="M12 5v14"></path>
+              <path d="M19 12l-7 7-7-7"></path>
+            </svg>
+          </span>
+          <h3>Total de despesas</h3>
+        </div>
+        <p class="cartao-valor" id="despesas">R$ 0,00</p>
+      </article>
     </section>
-    <section aria-labelledby="ultimas">
-      <h2 id="ultimas">Últimas 5 transações</h2>
+
+    <!-- Gráficos (desenhados pelo js/graficos.js) -->
+    <div class="graficos">
+      <section class="painel" aria-labelledby="titulo-grafico-categorias">
+        <div class="painel-topo">
+          <div>
+            <h3 id="titulo-grafico-categorias">Despesas por categoria</h3>
+            <p class="grafico-subtitulo">Total gasto em cada categoria</p>
+          </div>
+          <div class="seletor-grafico" role="group" aria-label="Forma de exibir as despesas por categoria" data-grafico="categorias">
+            <button type="button" data-forma="barras" aria-pressed="true">Barras</button>
+            <button type="button" data-forma="pizza" aria-pressed="false">Pizza</button>
+            <button type="button" data-forma="tabela" aria-pressed="false">Tabela</button>
+          </div>
+        </div>
+        <div class="grafico-area" id="grafico-categorias"></div>
+      </section>
+
+      <section class="painel" aria-labelledby="titulo-grafico-meses">
+        <div class="painel-topo">
+          <div>
+            <h3 id="titulo-grafico-meses">Receitas x despesas</h3>
+            <p class="grafico-subtitulo" id="subtitulo-grafico-meses">Mês a mês no período</p>
+          </div>
+          <div class="seletor-grafico" role="group" aria-label="Forma de exibir receitas e despesas por mês" data-grafico="meses">
+            <button type="button" data-forma="colunas" aria-pressed="true">Colunas</button>
+            <button type="button" data-forma="linhas" aria-pressed="false">Linhas</button>
+            <button type="button" data-forma="tabela" aria-pressed="false">Tabela</button>
+          </div>
+        </div>
+        <div class="grafico-area" id="grafico-meses"></div>
+      </section>
+    </div>
+
+    <!-- Últimas transações (preenchida pelo JavaScript) -->
+    <section class="painel" aria-labelledby="ultimas">
+      <div class="painel-topo">
+        <h3 id="ultimas">Últimas transações</h3>
+        <a href="transacoes.html" class="link-ver-todas">Ver todas &rarr;</a>
+      </div>
       <ul id="ultimas-transacoes" class="lista-transacoes"></ul>
-      <a href="transacoes.html">Gerenciar transações</a>
     </section>
   </main>
+
   <footer><p>Controle Financeiro - Desenvolvimento Web I</p></footer>
 </body>
 </html>

@@ -7,30 +7,73 @@
   <link rel="stylesheet" href="css/estilo.css">
   <script src="js/script.js" defer></script>
 </head>
-<body>
-  <header>
-    <h1>Controle Financeiro</h1>
-    <nav aria-label="Menu principal">
-      <a href="index.html">Login</a>
-      <a href="cadastro.html">Cadastro</a>
-    </nav>
+<body class="pagina-acesso">
+  <!-- Painel da marca (lado esquerdo no desktop, topo no celular) -->
+  <header class="acesso-marca">
+    <div class="marca-conteudo">
+      <span class="marca-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M3 17l6-6 4 4 8-8"></path>
+          <path d="M14 7h7v7"></path>
+        </svg>
+      </span>
+      <p class="marca-sobretitulo">Sistema de Gestão</p>
+      <h1>Controle Financeiro</h1>
+      <p class="marca-descricao">Organize suas receitas e despesas, acompanhe o saldo e tenha clareza sobre o seu dinheiro.</p>
+      <ul class="marca-recursos">
+        <li>Saldo e totais atualizados a cada lançamento</li>
+        <li>Receitas e despesas separadas por categoria</li>
+        <li>Acesso pelo computador, tablet ou celular</li>
+      </ul>
+    </div>
+
+    <!-- Ilustração decorativa: escondida dos leitores de tela -->
+    <div class="marca-ilustracao" aria-hidden="true">
+      <div class="ilustracao-topo">
+        <span class="ilustracao-rotulo">Saldo do mês</span>
+        <span class="ilustracao-valor">R$ 3.250,00</span>
+      </div>
+      <svg class="ilustracao-grafico" viewBox="0 0 300 120" preserveAspectRatio="none" focusable="false">
+        <rect class="barra-receita" x="10" y="50" width="14" height="60" rx="3"></rect>
+        <rect class="barra-despesa" x="28" y="68" width="14" height="42" rx="3"></rect>
+        <rect class="barra-receita" x="58" y="38" width="14" height="72" rx="3"></rect>
+        <rect class="barra-despesa" x="76" y="60" width="14" height="50" rx="3"></rect>
+        <rect class="barra-receita" x="106" y="55" width="14" height="55" rx="3"></rect>
+        <rect class="barra-despesa" x="124" y="62" width="14" height="48" rx="3"></rect>
+        <rect class="barra-receita" x="154" y="30" width="14" height="80" rx="3"></rect>
+        <rect class="barra-despesa" x="172" y="64" width="14" height="46" rx="3"></rect>
+        <rect class="barra-receita" x="202" y="42" width="14" height="68" rx="3"></rect>
+        <rect class="barra-despesa" x="220" y="58" width="14" height="52" rx="3"></rect>
+        <rect class="barra-receita" x="250" y="20" width="14" height="90" rx="3"></rect>
+        <rect class="barra-despesa" x="268" y="66" width="14" height="44" rx="3"></rect>
+        <line class="linha-base" x1="0" y1="110.5" x2="300" y2="110.5" vector-effect="non-scaling-stroke"></line>
+      </svg>
+      <div class="ilustracao-legenda">
+        <span class="legenda-receita">Receitas</span>
+        <span class="legenda-despesa">Despesas</span>
+      </div>
+    </div>
   </header>
+
+  <!-- Formulário de cadastro (lado direito no desktop) -->
   <main>
     <section class="formulario-acesso" aria-labelledby="titulo">
-      <h2 id="titulo">Cadastro</h2>
+      <h2 id="titulo">Crie sua conta</h2>
+      <p class="formulario-subtitulo">Comece a controlar suas receitas e despesas.</p>
       <form id="form-cadastro" novalidate>
         <label for="nome">Nome</label>
-        <input type="text" id="nome" name="nome" autocomplete="name" required>
+        <input type="text" id="nome" name="nome" autocomplete="name" placeholder="Seu nome completo" required>
         <label for="email">E-mail</label>
-        <input type="email" id="email" name="email" autocomplete="email" required>
-        <label for="senha">Senha (mínimo de 6 caracteres)</label>
-        <input type="password" id="senha" name="senha" autocomplete="new-password" minlength="6" required>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" name="senha" autocomplete="new-password" minlength="6" placeholder="Crie uma senha" aria-describedby="dica-senha" required>
+        <p class="campo-dica" id="dica-senha">Mínimo de 6 caracteres.</p>
         <label for="confirmacao">Confirme a senha</label>
-        <input type="password" id="confirmacao" name="confirmacao" autocomplete="new-password" required>
+        <input type="password" id="confirmacao" name="confirmacao" autocomplete="new-password" placeholder="Repita a senha" required>
         <p class="mensagem" id="mensagem" role="alert"></p>
-        <button type="submit">Cadastrar</button>
+        <button type="submit" class="botao-primario">Criar conta</button>
       </form>
-      <p><a href="index.html">Voltar ao login</a></p>
+      <p class="formulario-rodape">Já tem uma conta? <a href="index.html">Entrar</a>.</p>
     </section>
   </main>
   <footer><p>Controle Financeiro - Desenvolvimento Web I</p></footer>

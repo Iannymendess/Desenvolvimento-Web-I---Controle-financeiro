@@ -77,11 +77,14 @@ function validarTransacao(corpo) {
   };
 }
 
-// GET /api/transacoes - Lista transações do usuário (com filtro opcional por tipo e limite)
+// GET /api/transacoes - Lista transações do usuário
+// Filtros opcionais: tipo, período (dataInicio e dataFim no formato AAAA-MM-DD) e limite
 router.get('/transacoes', (req, res) => {
   const usuarioId = Number(req.query.usuarioId);
   const tipo = req.query.tipo;
   const limite = req.query.limite !== undefined ? Number(req.query.limite) : null;
+  const dataInicio = req.query.dataInicio;
+  const dataFim = req.query.dataFim;
 
   if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
     return res.status(400).json({ error: 'Informe um usuarioId válido.' });
@@ -91,6 +94,15 @@ router.get('/transacoes', (req, res) => {
   }
   if (limite !== null && (!Number.isInteger(limite) || limite <= 0)) {
     return res.status(400).json({ error: 'Limite inválido.' });
+  }
+  if (dataInicio !== undefined && !dataValida(dataInicio)) {
+    return res.status(400).json({ error: 'Data inicial do período inválida.' });
+  }
+  if (dataFim !== undefined && !dataValida(dataFim)) {
+    return res.status(400).json({ error: 'Data final do período inválida.' });
+  }
+  if (dataInicio && dataFim && dataInicio > dataFim) {
+    return res.status(400).json({ error: 'A data inicial não pode ser depois da data final.' });
   }
 
   let sql = `
@@ -106,6 +118,16 @@ router.get('/transacoes', (req, res) => {
   if (tipo && tipo !== 'todas') {
     sql += ' AND transacoes.tipo = ?';
     parametros.push(tipo);
+  }
+
+  // As datas são salvas como texto AAAA-MM-DD, então a comparação funciona em ordem
+  if (dataInicio) {
+    sql += ' AND transacoes.data >= ?';
+    parametros.push(dataInicio);
+  }
+  if (dataFim) {
+    sql += ' AND transacoes.data <= ?';
+    parametros.push(dataFim);
   }
 
   sql += ' ORDER BY transacoes.data DESC, transacoes.id DESC';

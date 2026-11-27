@@ -7,53 +7,154 @@
   <link rel="stylesheet" href="css/estilo.css">
   <script src="js/script.js" defer></script>
 </head>
-<body>
-  <header>
-    <h1>Controle Financeiro</h1>
-    <nav aria-label="Menu principal">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="transacoes.html">Transações</a>
-      <button type="button" id="btn-sair" class="sair">Sair</button>
+<body class="pagina-sistema">
+  <!-- Menu lateral (no celular vira uma barra no topo) -->
+  <header class="sistema-menu">
+    <div class="menu-marca">
+      <span class="marca-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M3 17l6-6 4 4 8-8"></path>
+          <path d="M14 7h7v7"></path>
+        </svg>
+      </span>
+      <div>
+        <p class="menu-sobretitulo">Sistema de Gestão</p>
+        <h1>Controle Financeiro</h1>
+      </div>
+    </div>
+
+    <nav class="menu-links" aria-label="Menu principal">
+      <a href="dashboard.html">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+          <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+          <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+        </svg>
+        Dashboard
+      </a>
+      <a href="transacoes.html" aria-current="page">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 20V4"></path>
+          <path d="M3 8l4-4 4 4"></path>
+          <path d="M17 4v16"></path>
+          <path d="M21 16l-4 4-4-4"></path>
+        </svg>
+        Transações
+      </a>
     </nav>
+
+    <div class="menu-usuario">
+      <span class="usuario-avatar" id="usuario-iniciais" aria-hidden="true"></span>
+      <p class="usuario-dados" id="usuario-logado"></p>
+      <button type="button" id="btn-sair" class="botao-sair">Sair</button>
+    </div>
   </header>
+
   <main>
-    <section aria-labelledby="titulo-form">
-      <h2 id="titulo-form">Nova transação</h2>
-      <p id="usuario-logado" class="observacao"></p>
-      <form id="form-transacao" novalidate>
-        <label for="descricao">Descrição</label>
-        <input type="text" id="descricao" name="descricao" required>
-        <label for="valor">Valor (R$)</label>
-        <input type="number" id="valor" name="valor" min="0.01" step="0.01" required>
-        <label for="data">Data</label>
-        <input type="date" id="data" name="data" required>
-        <label for="tipo">Tipo</label>
-        <select id="tipo" name="tipo"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
-        <label for="categoria">Categoria</label>
-        <select id="categoria" name="categoria">
-          <option>Alimentação</option><option>Transporte</option><option>Moradia</option>
-          <option>Lazer</option><option>Saúde</option><option>Salário</option><option>Outros</option>
-        </select>
+    <div class="conteudo-topo">
+      <div>
+        <p class="conteudo-sobretitulo">Transações</p>
+        <h2 id="titulo">Receitas e despesas</h2>
+        <p class="conteudo-subtitulo">Cadastre, edite e acompanhe todas as suas movimentações.</p>
+      </div>
+    </div>
+
+    <!-- Formulário: cria ou edita uma transação -->
+    <section class="painel" id="nova-transacao" aria-labelledby="titulo-form">
+      <div class="painel-topo">
+        <h3 id="titulo-form">Nova transação</h3>
+      </div>
+      <form id="form-transacao" class="form-transacao" novalidate>
+        <div class="campo campo-descricao">
+          <label for="descricao">Descrição</label>
+          <input type="text" id="descricao" name="descricao" placeholder="Ex.: Mercado, salário, aluguel" required>
+        </div>
+        <div class="campo">
+          <label for="valor">Valor (R$)</label>
+          <input type="number" id="valor" name="valor" min="0.01" step="0.01" placeholder="0,00" required>
+        </div>
+        <div class="campo">
+          <label for="data">Data</label>
+          <input type="date" id="data" name="data" required>
+        </div>
+        <div class="campo">
+          <label for="tipo">Tipo</label>
+          <select id="tipo" name="tipo">
+            <option value="receita">Receita</option>
+            <option value="despesa">Despesa</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="categoria">Categoria</label>
+          <select id="categoria" name="categoria">
+            <option>Alimentação</option>
+            <option>Transporte</option>
+            <option>Moradia</option>
+            <option>Lazer</option>
+            <option>Saúde</option>
+            <option>Salário</option>
+            <option>Outros</option>
+          </select>
+        </div>
         <p class="mensagem" id="mensagem" role="alert"></p>
         <div class="acoes-form">
-          <button type="submit" id="btn-salvar">Adicionar transação</button>
-          <button type="button" id="btn-cancelar-edicao" class="secundario" hidden>Cancelar edição</button>
+          <button type="submit" id="btn-salvar" class="botao-primario">Adicionar transação</button>
+          <button type="button" id="btn-cancelar-edicao" class="botao-secundario" hidden>Cancelar edição</button>
         </div>
       </form>
     </section>
-    <section aria-labelledby="lista-titulo">
-      <h2 id="lista-titulo">Todas as transações</h2>
-      <label for="filtro-tipo">Filtrar por tipo</label>
-      <select id="filtro-tipo"><option value="todas">Todas</option><option value="receita">Receitas</option><option value="despesa">Despesas</option></select>
+
+    <!-- Lista de transações (preenchida pelo JavaScript) -->
+    <section class="painel" aria-labelledby="lista-titulo">
+      <div class="painel-topo">
+        <h3 id="lista-titulo">Todas as transações</h3>
+      </div>
+
+      <!-- Filtros da lista: período e tipo -->
+      <form class="filtro-periodo" id="filtro-periodo" aria-label="Filtros da lista de transações" novalidate>
+        <div class="campo-filtro">
+          <label for="filtro-tipo">Tipo</label>
+          <select id="filtro-tipo" name="filtro-tipo">
+            <option value="todas">Todas</option>
+            <option value="receita">Receitas</option>
+            <option value="despesa">Despesas</option>
+          </select>
+        </div>
+        <div class="campo-filtro">
+          <label for="periodo-inicio">De</label>
+          <input type="date" id="periodo-inicio" name="periodo-inicio">
+        </div>
+        <div class="campo-filtro">
+          <label for="periodo-fim">Até</label>
+          <input type="date" id="periodo-fim" name="periodo-fim">
+        </div>
+        <div class="acoes-filtro">
+          <button type="submit" class="botao-primario">Filtrar</button>
+          <button type="button" id="periodo-limpar" class="botao-secundario" hidden>Limpar</button>
+        </div>
+        <p class="periodo-descricao" id="periodo-descricao" aria-live="polite"></p>
+        <p class="mensagem" id="mensagem-periodo" role="alert"></p>
+      </form>
       <div class="tabela-container">
-        <table>
-          <caption>Transações cadastradas</caption>
-          <thead><tr><th>Descrição</th><th>Valor</th><th>Data</th><th>Tipo</th><th>Categoria</th><th>Ação</th></tr></thead>
+        <table class="tabela-transacoes">
+          <caption class="visualmente-oculto">Transações cadastradas</caption>
+          <thead>
+            <tr>
+              <th scope="col">Descrição</th>
+              <th scope="col">Categoria</th>
+              <th scope="col">Data</th>
+              <th scope="col">Tipo</th>
+              <th scope="col" class="col-valor">Valor</th>
+              <th scope="col" class="col-acoes">Ações</th>
+            </tr>
+          </thead>
           <tbody id="tabela-transacoes"></tbody>
         </table>
       </div>
     </section>
   </main>
+
   <footer><p>Controle Financeiro - Desenvolvimento Web I</p></footer>
 </body>
 </html>

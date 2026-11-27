@@ -22,6 +22,8 @@ ARQUIVOS PRINCIPAIS
 - database/db.js: conexão com SQLite (financeiro.db) e criação das tabelas usuarios e transacoes.
 - routes/usuarios.js: rotas de cadastro (POST /api/usuarios) e login (POST /api/login).
 - routes/transacoes.js: rotas CRUD de transações (GET, POST, PUT, DELETE /api/transacoes).
+  O GET aceita filtros: tipo, período (dataInicio e dataFim, AAAA-MM-DD) e limite.
 - index.html, cadastro.html, dashboard.html, transacoes.html: páginas HTML semânticas.
 - css/estilo.css: layout responsivo mobile-first com CSS Grid, Flexbox e media queries.
 - js/script.js: manipulação do DOM, validações e chamadas fetch para a API.
+- js/graficos.js: gráficos do dashboard (barras, pizza, colunas, linhas e tabela) desenhados em SVG com JavaScript puro.
