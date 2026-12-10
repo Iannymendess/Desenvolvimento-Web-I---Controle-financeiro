@@ -247,6 +247,7 @@ function iniciarEdicao(transacao) {
   document.getElementById('data').value = transacao.data;
   document.getElementById('tipo').value = transacao.tipo;
   document.getElementById('categoria').value = transacao.categoria;
+  document.getElementById('destinatario').value = transacao.destinatario;
   document.getElementById('titulo-form').textContent = 'Editar transação';
   document.getElementById('btn-salvar').textContent = 'Salvar alterações';
   document.getElementById('btn-cancelar-edicao').hidden = false;
@@ -305,7 +306,8 @@ async function atualizarTabela() {
       criarElemento('td', 'col-categoria', transacao.categoria),
       criarElemento('td', 'col-data', formatarData(transacao.data)),
       colunaTipo,
-      criarElemento('td', `col-valor valor-${tipo}`, valorComSinal(transacao))
+      criarElemento('td', `col-valor valor-${tipo}`, valorComSinal(transacao)),
+      criarElemento('td', 'col-destinatario', transacao.destinatario)
     );
 
     const acoes = criarElemento('td', 'col-acoes');
@@ -490,6 +492,7 @@ if (formTransacao) {
       const data = campoData.value;
       const tipo = document.getElementById('tipo').value;
       const categoria = document.getElementById('categoria').value;
+      const destinatario = document.getElementById('destinatario').value.trim();
 
       if (!descricao) return mensagem('Preencha a descrição.');
       if (!Number.isFinite(valor) || valor <= 0 || !campoValor.validity.valid) {
@@ -505,6 +508,7 @@ if (formTransacao) {
         data,
         tipo,
         categoria,
+        destinatario,
         usuario_id: usuarioAtual.id
       };
 

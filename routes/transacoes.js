@@ -41,6 +41,7 @@ function validarTransacao(corpo) {
   const tipo = typeof corpo.tipo === 'string' ? corpo.tipo.trim() : '';
   const categoria = typeof corpo.categoria === 'string' ? corpo.categoria.trim() : '';
   const usuarioId = Number(corpo.usuario_id);
+  const destinatario = typeof corpo.destinatario === 'string' ? corpo.destinatario.trim() : '';
 
   if (!descricao) {
     return { erro: 'Preencha a descrição.' };
@@ -72,6 +73,7 @@ function validarTransacao(corpo) {
       data,
       tipo,
       categoria,
+      destinatario,
       usuario_id: usuarioId
     }
   };
@@ -109,6 +111,7 @@ router.get('/transacoes', (req, res) => {
     SELECT transacoes.id, transacoes.descricao, transacoes.valor, transacoes.data,
            transacoes.tipo, transacoes.categoria, transacoes.usuario_id,
            usuarios.nome AS usuario_nome
+           ,transacoes.destinatario
     FROM transacoes
     INNER JOIN usuarios ON transacoes.usuario_id = usuarios.id
     WHERE transacoes.usuario_id = ?
@@ -156,6 +159,7 @@ router.get('/transacoes/:id', (req, res) => {
     SELECT transacoes.id, transacoes.descricao, transacoes.valor, transacoes.data,
            transacoes.tipo, transacoes.categoria, transacoes.usuario_id,
            usuarios.nome AS usuario_nome
+           ,transacoes.destinatario
     FROM transacoes
     INNER JOIN usuarios ON transacoes.usuario_id = usuarios.id
     WHERE transacoes.id = ?
@@ -179,7 +183,7 @@ router.post('/transacoes', (req, res) => {
     return res.status(400).json({ error: resultado.erro });
   }
 
-  const { descricao, valor, data, tipo, categoria, usuario_id } = resultado.dados;
+  const { descricao, valor, data, tipo, categoria, destinatario, usuario_id } = resultado.dados;
 
   db.all('SELECT id FROM usuarios WHERE id = ?', [usuario_id], (userErr, userRows) => {
     if (userErr) {
@@ -190,10 +194,10 @@ router.post('/transacoes', (req, res) => {
     }
 
     const sql = `
-      INSERT INTO transacoes (descricao, valor, data, tipo, categoria, usuario_id)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO transacoes (descricao, valor, data, tipo, categoria, destinatario, usuario_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
-    db.run(sql, [descricao, valor, data, tipo, categoria, usuario_id], function (err) {
+    db.run(sql, [descricao, valor, data, tipo, categoria, destinatario, usuario_id], function (err) {
       if (err) {
         return res.status(500).json({ error: 'Erro ao salvar transação.' });
       }
@@ -204,6 +208,7 @@ router.post('/transacoes', (req, res) => {
         data,
         tipo,
         categoria,
+        destinatario,
         usuario_id
       });
     });
@@ -222,14 +227,14 @@ router.put('/transacoes/:id', (req, res) => {
     return res.status(400).json({ error: resultado.erro });
   }
 
-  const { descricao, valor, data, tipo, categoria, usuario_id } = resultado.dados;
+  const { descricao, valor, data, tipo, categoria, destinatario, usuario_id } = resultado.dados;
   const sql = `
     UPDATE transacoes
-    SET descricao = ?, valor = ?, data = ?, tipo = ?, categoria = ?
+    SET descricao = ?, valor = ?, data = ?, tipo = ?, categoria = ?, destinatario = ?
     WHERE id = ? AND usuario_id = ?
   `;
-
-  db.run(sql, [descricao, valor, data, tipo, categoria, id, usuario_id], function (err) {
+  console.log(destinatario);
+  db.run(sql, [descricao, valor, data, tipo, categoria, destinatario, id, usuario_id], function (err) {
     if (err) {
       return res.status(500).json({ error: 'Erro ao atualizar transação.' });
     }
@@ -243,6 +248,7 @@ router.put('/transacoes/:id', (req, res) => {
       data,
       tipo,
       categoria,
+      destinatario,
       usuario_id
     });
   });

@@ -97,6 +97,10 @@
             <option>Outros</option>
           </select>
         </div>
+        <div class="campo">
+          <label for="destinatario">Destinatario</label>
+          <input type="text" id="destinatario" name="destinatario" placeholder="Ex.: Banco, Pessoa, Instituição">
+        </div>
         <p class="mensagem" id="mensagem" role="alert"></p>
         <div class="acoes-form">
           <button type="submit" id="btn-salvar" class="botao-primario">Adicionar transação</button>
@@ -146,6 +150,7 @@
               <th scope="col">Data</th>
               <th scope="col">Tipo</th>
               <th scope="col" class="col-valor">Valor</th>
+              <th scope="col">Destinatario</th>
               <th scope="col" class="col-acoes">Ações</th>
             </tr>
           </thead>

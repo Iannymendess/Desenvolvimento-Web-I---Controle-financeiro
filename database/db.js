@@ -33,6 +33,7 @@ db.serialize(() => {
       data TEXT NOT NULL,
       tipo TEXT NOT NULL,
       categoria TEXT NOT NULL,
+      destinatario TEXT,
       usuario_id INTEGER NOT NULL REFERENCES usuarios(id)
     )
   `);
